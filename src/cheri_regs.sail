@@ -65,7 +65,9 @@
 /* reads a given capability register, or the null capability if the argument is zero. */
 val rC : forall 'n, 0 <= 'n < 32. regno('n) -> regtype
 function rC r = {
-  let v : regtype =
+  /* upstream: registers above x15 trap on CHERIoT (RV32E register file) */
+  if rv32e_register_file & (r >= 16) then
+    throw Error_not_rv32e_register();
   match r {
     0  => zero_reg,
     1  => x1,
@@ -83,10 +85,24 @@ function rC r = {
     13 => x13,
     14 => x14,
     15 => x15,
-    _  => throw Error_not_rv32e_register()
-  };
-  rvfi_rX65(r, bool_to_bits(v.tag) @ capToBits(v));
-  v 
+    16 => x16,
+    17 => x17,
+    18 => x18,
+    19 => x19,
+    20 => x20,
+    21 => x21,
+    22 => x22,
+    23 => x23,
+    24 => x24,
+    25 => x25,
+    26 => x26,
+    27 => x27,
+    28 => x28,
+    29 => x29,
+    30 => x30,
+    31 => x31,
+    _  => {assert(false, "invalid register number"); zero_reg}
+  }
 }
 
 /* writes a register with a capability value */
@@ -111,11 +127,27 @@ function wC (r, v) = {
     13 => x13 = v,
     14 => x14 = v,
     15 => x15 = v,
-    _  => throw Error_not_rv32e_register()
+    16 => x16 = v,
+    17 => x17 = v,
+    18 => x18 = v,
+    19 => x19 = v,
+    20 => x20 = v,
+    21 => x21 = v,
+    22 => x22 = v,
+    23 => x23 = v,
+    24 => x24 = v,
+    25 => x25 = v,
+    26 => x26 = v,
+    27 => x27 = v,
+    28 => x28 = v,
+    29 => x29 = v,
+    30 => x30 = v,
+    31 => x31 = v,
+    _  => assert(false, "invalid register number")
   };
   if (r != 0) then {
-     /* rvfi_wX(r, v.address); */
-     rvfi_wX65(r, bool_to_bits(v.tag) @ capToBits(v));
+     /* upstream calls rvfi_wX65 here; RVFI is not part of the formal build */
+     rvfi_wX(r, v.address);
      if get_config_print_reg() then
        print_reg("x" ^ dec_str(r) ^ " <- " ^ RegStr(v));
   }
@@ -123,7 +155,13 @@ function wC (r, v) = {
 
 function rC_bits(r: bits(5)) -> regtype = rC(unsigned(r))
 
-function wC_bits(r: bits(5), v: regtype) -> unit = wC(unsigned(r), v)
+/* kudu-fv: upstream performs the RV32E check inside wC; it is hoisted here
+ * because wC is turned into SV wires (-sv-fun2wires wC). */
+function wC_bits(r: bits(5), v: regtype) -> unit = {
+  if rv32e_register_file & (unsigned(r) >= 16) then
+    throw Error_not_rv32e_register();
+  wC(unsigned(r), v)
+}
 
 overload C = {rC_bits, wC_bits, rC, wC}
 
@@ -193,10 +231,7 @@ function ext_rvfi_init () = {
 val cap_reg_name_abi : regidx -> string
 
 function cap_reg_name_abi(r) = {
-  match (r) {
-    0b00000 => "cnull",
-    _       => "c" ^ reg_name_abi(r)
-  }
+  "_"
 }
 
 overload to_str = {cap_reg_name_abi}
