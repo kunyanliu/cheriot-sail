@@ -108,19 +108,23 @@ function pcc_access_system_regs () = PCC.access_system_regs
 
 type ext_fetch_addr_error = CapEx
 
+/*
+ * kudu-fv (port of lowRISC cd5f3d3 "Never throw an exception"): upstream
+ * (9966605) stops the simulator with not_implemented() when a fetch exception
+ * would install an unusable MTCC.  The formal spec must not throw here, so
+ * the condition is recorded in spec_mtcc_unrecoverable (an output port of the
+ * generated SV) and the CHERI fetch exception is taken as usual.
+ */
+register spec_mtcc_unrecoverable : bool
+
 val check_mtcc_for_fetch_exception : unit -> unit
 function check_mtcc_for_fetch_exception() = {
   if not(MTCC.tag)
-  then not_implemented("Invalid MTCC: tag is not set; exception would not be recoverable")
-  else if isCapSealed(MTCC)
-  then not_implemented("Invalid MTCC: MTCC is sealed; exception would not be recoverable")
-  else if not(MTCC.permit_execute)
-  then not_implemented("Invalid MTCC: permit_execute is not set; exception would not be recoverable")
-  else if not(MTCC.permit_load)
-  then not_implemented("Invalid MTCC: permit_load is not set; exception would not be recoverable")
-  else if not(inCapBounds(MTCC, MTCC.address, 2))
-  then not_implemented("Invalid MTCC: address is outside MTCC bounds; exception would not be recoverable")
-  else ()
+     | isCapSealed(MTCC)
+     | not(MTCC.permit_execute)
+     | not(MTCC.permit_load)
+     | not(inCapBounds(MTCC, MTCC.address, 2))
+  then spec_mtcc_unrecoverable = true
 }
 
 val ext_fetch_check_pc : (xlenbits, xlenbits) -> Ext_FetchAddr_Check(ext_fetch_addr_error)
