@@ -160,12 +160,9 @@ function rv32e_illegal(a) = {
     C_CSCSP(cs2, _)                => e16(cs2),
     C_CJALR(cs1)                   => e16(cs1),
     C_CJR(cs1)                     => e16(cs1),
-    /* compressed hints: Kudu expands them to addi rd,rd,0 / add x0,x0,rs2 /
-     * slli rd,rd,sh, which still read or write the register */
-    C_ADDI_HINT(rsd)               => e16(rsd),
-    C_MV_HINT(rs2)                 => e16(rs2),
-    C_ADD_HINT(rs2)                => e16(rs2),
-    C_SLLI_HINT(_, rsd)            => e16(rsd),
+    /* compressed hints (C_ADDI_HINT, C_MV_HINT, C_ADD_HINT, C_SLLI_HINT, ...)
+     * are never illegal: Kudu's compressed decoder zeroes their register
+     * fields (NOP / add x0,x0,x0 / slli x0,x0,sh), so no x16-x31 is used */
     _                              => false
   }
 }
