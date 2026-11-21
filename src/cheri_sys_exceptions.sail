@@ -72,10 +72,13 @@ function handle_trap_extension(p : Privilege, pc : xlenbits, u : option(unit)) -
   match p {
     Machine => {
       let (representable, mepcc) = setCapAddr(PCC, pc);
-      // mepcc might be unrepresentable if this is a bounds violation on PCC.
-      // In that case PCC should have had the tag cleared in ext_handle_fetch_check_error
-      assert(representable | not(mepcc.tag));
-      MEPCC   = mepcc
+      // mepcc might be unrepresentable if this is a bounds violation on PCC
+      // (PCC tag already cleared in ext_handle_fetch_check_error), or an
+      // interrupt taken while PC is outside PCC's representable range: jump
+      // and branch targets are only bounds-checked at fetch, and interrupts
+      // are dispatched before fetch. Clear the tag (as Kudu does) instead of
+      // asserting.
+      MEPCC   = clearTagIf(mepcc, not(representable))
     },
     _ => internal_error(__FILE__, __LINE__,"unsupported")
   }
