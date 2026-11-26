@@ -111,6 +111,10 @@ function rv32e_illegal(a) = {
     RISCV_BREV8(rs1, rd)           => e16(rs1) | e16(rd),
     RISCV_XPERM8(rs2, rs1, rd)     => e16(rs1) | e16(rs2) | e16(rd),
     RISCV_XPERM4(rs2, rs1, rd)     => e16(rs1) | e16(rs2) | e16(rd),
+    /* A (kudu-fv riscv_insts_aext.sail) */
+    LOADRES(_, _, rs1, _, rd)          => e16(rs1) | e16(rd),
+    STORECON(_, _, rs2, rs1, _, rd)    => e16(rs1) | e16(rs2) | e16(rd),
+    AMO(_, _, _, rs2, rs1, _, rd)      => e16(rs1) | e16(rs2) | e16(rd),
     /* CHERIoT */
     AUIPCC(_, cd)                  => e16(cd),
     AUICGP(_, cd)                  => e16(cd),
